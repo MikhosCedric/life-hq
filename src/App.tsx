@@ -1,5 +1,5 @@
-import { AnimatePresence, LayoutGroup, motion } from "motion/react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion } from "motion/react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { ensureDefaults, loadCategories, loadToday, type Undo } from "./lib/data";
@@ -139,14 +139,12 @@ function Home({ email }: { email: string }) {
       <Sheet open={sheet === "history"}><HistorySheet reload={reload} notify={notify} /></Sheet>
 
       <div className="dock-wrap">
-        <LayoutGroup>
           <motion.nav className="dock" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 22, delay: 0.35 }}>
             <DockButton active={sheet === null} onClick={() => setSheet(null)} icon={Icon.home} label="Today" />
             <DockButton active={sheet === "history"} onClick={() => toggleSheet("history")} icon={Icon.history} label="History" />
             <button className="fab" aria-label="Quick capture" onClick={() => { setSheet(null); setCapture(true); }}>{Icon.plus}</button>
             <DockButton active={sheet === "plan"} onClick={() => toggleSheet("plan")} icon={Icon.plan} label="Plan" />
           </motion.nav>
-        </LayoutGroup>
       </div>
 
       <Capture open={capture} onClose={() => setCapture(false)} categories={categories} today={today} onSaved={(m, u) => { void reload(); notify(m, u); }} />
@@ -172,7 +170,7 @@ function Home({ email }: { email: string }) {
   );
 }
 
-function DockButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: React.ReactNode; label: string }) {
+function DockButton({ active, onClick, icon, label }: { active: boolean; onClick: () => void; icon: ReactNode; label: string }) {
   return (
     <button className={`dock-btn ${active ? "active" : ""}`} onClick={onClick} aria-pressed={active}>
       {active && <motion.span layoutId="dock-pill" className="pill" transition={{ type: "spring", stiffness: 500, damping: 35 }} />}

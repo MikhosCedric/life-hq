@@ -128,7 +128,7 @@ export function PlanSheet({ today, reload, notify }: { today: Today; reload: () 
                 })();
               }}
             >
-              <input className="sm" style={{ width: 96, flex: "none", height: 30 }} placeholder="+500" value={deposit[g.id] ?? ""} onChange={(e) => setDeposit({ ...deposit, [g.id]: e.target.value })} aria-label={`Deposit to ${g.name}`} />
+              <input style={{ width: 96, flex: "none", height: 30 }} placeholder="+500" value={deposit[g.id] ?? ""} onChange={(e) => setDeposit({ ...deposit, [g.id]: e.target.value })} aria-label={`Deposit to ${g.name}`} />
               <button className="btn sm">Add</button>
             </form>
             <button className="del" aria-label={`Delete ${g.name}`} onClick={() => run(() => deleteGoal(g.id), `${g.name} deleted`)}>{Icon.trash}</button>

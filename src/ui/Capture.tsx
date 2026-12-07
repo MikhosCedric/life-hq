@@ -67,7 +67,7 @@ export function Capture({ open, onClose, categories, today, onSaved }: Props) {
   const result: ParseResult = parse(text, categories);
 
   useEffect(() => {
-    if (open) { setText(""); setError(null); setTimeout(() => input.current?.focus(), 30); }
+    if (open) { setText(""); setError(null); }
   }, [open]);
 
   const submit = async () => {
