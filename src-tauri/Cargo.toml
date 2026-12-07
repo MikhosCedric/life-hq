@@ -1,0 +1,16 @@
+[package]
+name = "life-hq"
+version = "0.1.0"
+description = "Life HQ: money and body tracking from the tray"
+edition = "2021"
+
+[lib]
+name = "life_hq_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-global-shortcut = "2"
