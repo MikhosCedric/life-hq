@@ -212,6 +212,10 @@ kbd { font: 600 11px var(--body); padding: 3px 7px; border-radius: 6px; border: 
 .tabs { display: flex; gap: 4px; padding: 4px; border-radius: 13px; background: rgba(0, 0, 0, 0.3); margin: 10px 0 12px; }
 .tabs button { flex: 1; height: 32px; border: 0; border-radius: 9px; background: transparent; color: var(--mute); font-weight: 600; font-size: 13px; }
 .tabs button.on { background: var(--glass-hi); color: var(--text); }
+.toggle { flex: none; position: relative; width: 46px; height: 28px; border-radius: 99px; border: 1px solid var(--edge-hi); background: rgba(255, 255, 255, 0.08); padding: 0; transition: background 0.25s, border-color 0.25s; }
+.toggle i { position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: var(--text); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5); transition: transform 0.3s var(--spring); }
+.toggle.on { background: var(--mint); border-color: transparent; box-shadow: 0 0 14px rgba(62, 240, 176, 0.5); }
+.toggle.on i { transform: translateX(18px); background: #04140e; }
 .del { opacity: 0; border: 0; background: transparent; color: var(--faint); width: 28px; height: 28px; border-radius: 8px; transition: opacity 0.15s, color 0.15s, background 0.15s; }
 .item:hover .del, .del:focus-visible { opacity: 1; }
 .del:hover { color: var(--coral); background: rgba(255, 123, 92, 0.12); }

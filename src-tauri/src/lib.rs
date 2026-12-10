@@ -3,10 +3,43 @@ use tauri::{
     tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent},
     AppHandle, Emitter, Manager, WindowEvent,
 };
+use tauri_plugin_autostart::MacosLauncher;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::{SystemTime, UNIX_EPOCH};
 use tauri_plugin_global_shortcut::{Code, GlobalShortcutExt, Modifiers, Shortcut, ShortcutState};
+use tauri_plugin_updater::UpdaterExt;
+
+/// Passed by the login item so a Windows start-up launch goes straight to the tray.
+const HIDDEN_ARG: &str = "--hidden";
+
+const UPDATE_EVERY_SECS: u64 = 6 * 60 * 60;
+static LAST_UPDATE_CHECK: AtomicU64 = AtomicU64::new(0);
+
+/// Checks GitHub Releases at launch and whenever the window is summoned, at most every six hours, so an app that
+/// lives in the tray for weeks still picks up new versions without a timer.
+fn check_for_update(app: &AppHandle) {
+    if cfg!(debug_assertions) {
+        return;
+    }
+    let now = SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_secs()).unwrap_or(0);
+    if now.saturating_sub(LAST_UPDATE_CHECK.load(Ordering::Relaxed)) < UPDATE_EVERY_SECS {
+        return;
+    }
+    LAST_UPDATE_CHECK.store(now, Ordering::Relaxed);
+    let app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let Ok(updater) = app.updater() else { return };
+        // The signature is checked against the pubkey in tauri.conf.json before anything installs. On Windows the
+        // installer closes the app and starts the new version.
+        if let Ok(Some(update)) = updater.check().await {
+            let _ = update.download_and_install(|_, _| {}, || {}).await;
+        }
+    });
+}
 
 /// Brings the main window forward; with `capture`, also opens the quick-capture palette.
 fn summon(app: &AppHandle, capture: bool) {
+    check_for_update(app);
     if let Some(w) = app.get_webview_window("main") {
         let _ = w.unminimize();
         let _ = w.show();
@@ -21,6 +54,10 @@ pub fn run() {
     let capture_key = Shortcut::new(Some(Modifiers::CONTROL | Modifiers::SHIFT), Code::Space);
 
     tauri::Builder::default()
+        // Must be first: a second launch focuses the running app instead of starting another tray icon.
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| summon(app, false)))
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_autostart::init(MacosLauncher::LaunchAgent, Some(vec![HIDDEN_ARG])))
         .plugin(
             tauri_plugin_global_shortcut::Builder::new()
                 .with_handler(move |app, shortcut, event| {
@@ -31,6 +68,11 @@ pub fn run() {
                 .build(),
         )
         .setup(move |app| {
+            // The window starts hidden (tauri.conf.json) so a login launch never flashes on screen.
+            if !std::env::args().any(|a| a == HIDDEN_ARG) {
+                summon(app.handle(), false);
+            }
+
             // Another app may own the chord; the window still works without it.
             if let Err(e) = app.global_shortcut().register(capture_key) {
                 eprintln!("Ctrl+Shift+Space is unavailable: {e}");
@@ -58,6 +100,8 @@ pub fn run() {
                     }
                 })
                 .build(app)?;
+
+            check_for_update(app.handle());
             Ok(())
         })
         // Closing hides to the tray so the hotkey keeps working; Quit is in the tray menu.

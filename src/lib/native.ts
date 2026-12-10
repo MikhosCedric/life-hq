@@ -8,6 +8,26 @@ export const toggleMaximize = async () => { if (isTauri) await (await win()).tog
 /** Close hides to the tray; Quit lives in the tray menu. */
 export const hide = async () => { if (isTauri) await (await win()).hide(); };
 
+/** Launch at Windows sign-in. `null` outside the desktop app. */
+export async function startupEnabled(): Promise<boolean | null> {
+  if (!isTauri) return null;
+  return (await import("@tauri-apps/plugin-autostart")).isEnabled();
+}
+
+const STARTUP_PREF = "lifehq.startup";
+
+/** "off" only when the user turned it off; the default is on. */
+export const startupPreference = () => {
+  try { return localStorage.getItem(STARTUP_PREF) ?? "on"; } catch { return "on"; }
+};
+
+export async function setStartup(on: boolean): Promise<void> {
+  if (!isTauri) return;
+  const a = await import("@tauri-apps/plugin-autostart");
+  await (on ? a.enable() : a.disable());
+  try { localStorage.setItem(STARTUP_PREF, on ? "on" : "off"); } catch { /* preference stays default */ }
+}
+
 /** Fires when the global shortcut or the tray asks for quick capture. Returns an unsubscribe. */
 export async function onCaptureRequest(fn: () => void): Promise<() => void> {
   if (!isTauri) return () => {};

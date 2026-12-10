@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { ensureDefaults, loadCategories, loadToday, type Undo } from "./lib/data";
-import { onCaptureRequest } from "./lib/native";
+import { isTauri, onCaptureRequest, setStartup, startupPreference } from "./lib/native";
 import { DEMO, demoCategories, demoToday } from "./lib/demo";
 import type { Category, Today } from "./lib/types";
 import { Icon } from "./ui/bits";
@@ -26,6 +26,12 @@ function Backdrop() {
 
 export default function App() {
   const [session, setSession] = useState<Session | null | undefined>(undefined);
+  // Start with Windows unless switched off. Re-registering on every launch keeps the login
+  // entry pointing at this copy of the app, e.g. after reinstalling to another folder.
+  useEffect(() => {
+    if (isTauri && startupPreference() !== "off") void setStartup(true).catch(() => {});
+  }, []);
+
   useEffect(() => {
     void supabase.auth.getSession().then(({ data }) => setSession(data.session));
     const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));

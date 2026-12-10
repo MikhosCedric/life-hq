@@ -4,6 +4,7 @@ import {
   addGoal, addSubscription, deleteGoal, deleteSet, deleteTxn, depositToGoal, loadHistory, removeSubscription, setWeeklyBudget, type Undo,
 } from "../lib/data";
 import { localDay } from "../lib/dates";
+import { setStartup, startupEnabled } from "../lib/native";
 import { money, relativeDay, yearlyCost } from "../lib/format";
 import { toCentavos, type Cadence, type Today, type Txn, type WorkoutSet } from "../lib/types";
 import { Icon, categoryStyle } from "./bits";
@@ -151,7 +152,32 @@ export function PlanSheet({ today, reload, notify }: { today: Today; reload: () 
           <button className="btn">Start</button>
         </form>
       </section>
+
+      <StartupToggle notify={notify} />
     </>
+  );
+}
+
+/** Desktop only: whether Life HQ starts in the tray when you sign in to Windows. */
+function StartupToggle({ notify }: { notify: Notify }) {
+  const [on, setOn] = useState<boolean | null>(null);
+  useEffect(() => { void startupEnabled().then(setOn, () => setOn(null)); }, []);
+  if (on === null) return null;
+  const flip = guard(notify, async () => {
+    await setStartup(!on);
+    setOn(!on);
+    notify(!on ? "Life HQ will start with Windows" : "Life HQ won't start with Windows");
+  });
+  return (
+    <section>
+      <div className="row">
+        <span>
+          <h4 style={{ margin: 0 }}>Start with Windows</h4>
+          <span className="small faint">Opens quietly in the tray so Ctrl Shift Space always works.</span>
+        </span>
+        <button className={`toggle ${on ? "on" : ""}`} role="switch" aria-checked={on} aria-label="Start with Windows" onClick={flip}><i /></button>
+      </div>
+    </section>
   );
 }
 
