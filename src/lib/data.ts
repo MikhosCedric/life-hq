@@ -1,6 +1,7 @@
 import { supabase } from "./supabase";
-import { localDay, startOfDay, startOfWeek, weekdayIndex } from "./dates";
-import type { Cadence, Capture, Category, Centavos, Checkin, Goal, Rating, Subscription, Today, Txn, WorkoutSet } from "./types";
+import { localDay, startOfDay, startOfMonth, startOfWeek, weekdayIndex } from "./dates";
+import { summarizeMonth } from "./month";
+import type { Cadence, Capture, Category, Centavos, Checkin, Goal, MonthReport, Rating, Subscription, Today, Txn, WorkoutSet } from "./types";
 
 /**
  * Every Supabase call goes through here: an error becomes a thrown Error.
@@ -174,6 +175,26 @@ export async function loadHistory(): Promise<{ txns: Txn[]; sets: WorkoutSet[] }
     q<SetRow[]>(supabase.from("workout_sets").select(SET_COLS).order("performed_at", { ascending: false }).limit(60)),
   ]);
   return { txns: t.map(toTxn), sets: s.map(toSet) };
+}
+
+/** PostgREST returns at most 1,000 rows per request, so keep reading until a short page. */
+async function txnsIn(from: Date, to: Date): Promise<Txn[]> {
+  const PAGE = 1000;
+  const all: Txn[] = [];
+  for (;;) {
+    const rows = await q<TxnRow[]>(
+      supabase.from("transactions").select(TXN_COLS).gte("occurred_at", from.toISOString()).lt("occurred_at", to.toISOString())
+        .order("occurred_at").order("id").range(all.length, all.length + PAGE - 1),
+    );
+    all.push(...rows.map(toTxn));
+    if (rows.length < PAGE) return all;
+  }
+}
+
+export async function loadMonth(month: Date): Promise<MonthReport> {
+  const start = startOfMonth(month);
+  const [entries, previous] = await Promise.all([txnsIn(start, startOfMonth(start, 1)), txnsIn(startOfMonth(start, -1), start)]);
+  return summarizeMonth(entries, previous, start);
 }
 
 export const deleteSet = (id: string) => deleteWithUndo("workout_sets", id);

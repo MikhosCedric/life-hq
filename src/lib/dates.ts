@@ -12,6 +12,9 @@ export const startOfWeek = (d = new Date()) => {
   return s;
 };
 
+/** First day, 00:00 local, of the month `offset` months from d. */
+export const startOfMonth = (d = new Date(), offset = 0) => new Date(d.getFullYear(), d.getMonth() + offset, 1);
+
 /** Index 0 = Monday. */
 export const weekdayIndex = (d: Date) => (d.getDay() + 6) % 7;
 

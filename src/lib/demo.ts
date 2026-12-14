@@ -1,6 +1,7 @@
 // Dev-only sample data for looking at the UI without an account (open the dev server with #demo).
-import { localDay, startOfDay } from "./dates";
-import type { Category, Centavos, Today } from "./types";
+import { localDay, startOfDay, startOfMonth } from "./dates";
+import { summarizeMonth } from "./month";
+import type { Category, Centavos, MonthReport, Today } from "./types";
 
 export const DEMO = import.meta.env.DEV && typeof location !== "undefined" && location.hash === "#demo";
 
@@ -48,4 +49,16 @@ export function demoToday(): Today {
     ],
     goals: [{ id: "g1", name: "Laptop fund", target: c(50000), saved: c(31000), deadline: `${new Date().getFullYear() + 1}-04-30` }],
   };
+}
+
+/** This month and the two before it have entries; older months are empty. */
+export function demoMonth(month: Date): MonthReport {
+  const spend: [string, number[]][] = [["Food", [3240, 2810, 3900]], ["Transport", [940, 1120, 870]], ["Bills", [1699, 1699, 1550]], ["School", [1320, 0, 400]], ["Fun", [0, 750, 300]]];
+  const entriesFor = (m: Date) => {
+    const now = startOfMonth();
+    const ago = (now.getFullYear() - m.getFullYear()) * 12 + now.getMonth() - m.getMonth();
+    const rows = spend.flatMap(([categoryName, byAge]) => (byAge[ago] ? [{ kind: "expense" as const, amount: c(byAge[ago]), categoryName, occurredAt: m }] : []));
+    return rows.length ? [...rows, { kind: "income" as const, amount: c(15000), categoryName: "Allowance", occurredAt: m }] : [];
+  };
+  return summarizeMonth(entriesFor(month), entriesFor(startOfMonth(month, -1)), month);
 }

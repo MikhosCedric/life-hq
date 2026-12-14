@@ -8,6 +8,7 @@ import { setStartup, startupEnabled } from "../lib/native";
 import { money, relativeDay, yearlyCost } from "../lib/format";
 import { toCentavos, type Cadence, type Today, type Txn, type WorkoutSet } from "../lib/types";
 import { Icon, categoryStyle } from "./bits";
+import { MonthView } from "./MonthView";
 
 export type SheetName = "plan" | "history" | null;
 
@@ -182,7 +183,7 @@ function StartupToggle({ notify }: { notify: Notify }) {
 }
 
 export function HistorySheet({ reload, notify }: { reload: () => Promise<void>; notify: Notify }) {
-  const [tab, setTab] = useState<"money" | "training">("money");
+  const [tab, setTab] = useState<"money" | "month" | "training">("money");
   const [data, setData] = useState<{ txns: Txn[]; sets: WorkoutSet[] } | null>(null);
   const refresh = () => loadHistory().then(setData, (e: Error) => notify(e.message));
   useEffect(() => { void refresh(); }, []);
@@ -199,9 +200,10 @@ export function HistorySheet({ reload, notify }: { reload: () => Promise<void>; 
       <h3>History</h3>
       <div className="tabs" role="tablist">
         <button role="tab" aria-selected={tab === "money"} className={tab === "money" ? "on" : ""} onClick={() => setTab("money")}>Money</button>
+        <button role="tab" aria-selected={tab === "month"} className={tab === "month" ? "on" : ""} onClick={() => setTab("month")}>Month</button>
         <button role="tab" aria-selected={tab === "training"} className={tab === "training" ? "on" : ""} onClick={() => setTab("training")}>Training</button>
       </div>
-      {data === null ? <div className="empty">Loading…</div> : tab === "money" ? (
+      {tab === "month" ? <MonthView /> : data === null ? <div className="empty">Loading…</div> : tab === "money" ? (
         data.txns.length === 0 ? <div className="empty"><b>No entries yet</b>They show up here as you log them.</div> : (
           <ul className="list">
             {data.txns.map((t) => {

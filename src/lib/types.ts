@@ -53,3 +53,13 @@ export type Today = {
   subscriptions: Subscription[];
   goals: Goal[];
 };
+
+export type MonthReport = {
+  /** True while the month is still going, when `previous` covers only the days so far. */
+  running: boolean;
+  spent: Centavos;
+  previousSpent: Centavos;
+  earned: Centavos;
+  /** Expense categories, largest first. */
+  categories: { name: string; amount: Centavos; previous: Centavos }[];
+};
