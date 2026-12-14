@@ -1,8 +1,8 @@
-import { animate, motion, useMotionValue, useSpring, useTransform } from "motion/react";
+import { animate, motion, useSpring, useTransform } from "motion/react";
 import { useEffect, useRef, useState, type PointerEvent, type ReactNode } from "react";
 
-/** A glass card that tilts toward the pointer and carries a moving highlight. */
-export function Card({ className = "", children, delay = 0 }: { className?: string; children: ReactNode; delay?: number }) {
+/** A glass card with a highlight that follows the pointer. It also tilts, unless `still` (cards with forms or long lists). */
+export function Card({ className = "", children, delay = 0, still = false }: { className?: string; children: ReactNode; delay?: number; still?: boolean }) {
   const rx = useSpring(0, { stiffness: 180, damping: 18 });
   const ry = useSpring(0, { stiffness: 180, damping: 18 });
   const ref = useRef<HTMLElement>(null);
@@ -14,6 +14,7 @@ export function Card({ className = "", children, delay = 0 }: { className?: stri
     const py = (e.clientY - b.top) / b.height;
     el.style.setProperty("--mx", `${px * 100}%`);
     el.style.setProperty("--my", `${py * 100}%`);
+    if (still) return;
     rx.set((0.5 - py) * 5);
     ry.set((px - 0.5) * 5);
   };
@@ -76,17 +77,17 @@ export function Ring({ value, max = 100, label }: { value: number; max?: number;
 export const Icon = {
   plus: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round"><path d="M12 5v14M5 12h14" /></svg>,
   home: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" /></svg>,
-  history: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8" /><path d="M3 3v5h5M12 7v5l3 2" /></svg>,
-  plan: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="17" rx="3" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>,
+  money: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="6" width="18" height="13" rx="3" /><path d="M3 10h18M15 15h2" /></svg>,
+  body: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 7v10M3.5 10v4M17 7v10M20.5 10v4M7 12h10" /></svg>,
+  settings: <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 7h10M18 7h2M4 17h2M10 17h10" /><circle cx="16" cy="7" r="2" /><circle cx="8" cy="17" r="2" /></svg>,
   spark: <svg className="spark" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l1.8 6.2L20 10l-6.2 1.8L12 18l-1.8-6.2L4 10l6.2-1.8z" /><circle cx="19" cy="19" r="2" /></svg>,
   x: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>,
   min: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><path d="M5 12h14" /></svg>,
   max: <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2"><rect x="5" y="5" width="14" height="14" rx="2" /></svg>,
-  out: <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></svg>,
   trash: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" /></svg>,
 };
 
-/** Category glyph and colour, shared by Today and History. */
+/** Category glyph and colour, used wherever entries are listed. */
 export const CATEGORY_STYLE: Record<string, { glyph: string; color: string }> = {
   Food: { glyph: "Fd", color: "#ffc35c" },
   Transport: { glyph: "Tr", color: "#74b9ff" },

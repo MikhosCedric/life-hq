@@ -4,11 +4,14 @@ import type { Session } from "@supabase/supabase-js";
 import { supabase } from "./lib/supabase";
 import { ensureDefaults, loadCategories, loadToday, type Undo } from "./lib/data";
 import { isTauri, onCaptureRequest, setStartup, startupPreference } from "./lib/native";
+import { money } from "./lib/format";
 import { DEMO, demoCategories, demoToday } from "./lib/demo";
-import type { Category, Today } from "./lib/types";
+import type { Category, PageName, Today } from "./lib/types";
 import { Icon } from "./ui/bits";
 import { Capture } from "./ui/Capture";
-import { HistorySheet, PlanSheet, Sheet, type SheetName } from "./ui/Sheets";
+import { BodyPage } from "./ui/BodyPage";
+import { MoneyPage } from "./ui/MoneyPage";
+import { SettingsSheet } from "./ui/SettingsSheet";
 import { SignIn } from "./ui/SignIn";
 import { Titlebar } from "./ui/Titlebar";
 import { TodayView } from "./ui/TodayView";
@@ -53,7 +56,8 @@ function Home({ email }: { email: string }) {
   const [today, setToday] = useState<Today | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [capture, setCapture] = useState(false);
-  const [sheet, setSheet] = useState<SheetName>(null);
+  const [page, setPage] = useState<PageName>("today");
+  const [settings, setSettings] = useState(false);
   const [toast, setToast] = useState<Toast | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const toastTimer = useRef<number | undefined>(undefined);
@@ -109,51 +113,52 @@ function Home({ email }: { email: string }) {
   // Global shortcut from the native shell, plus the same chord inside the window.
   useEffect(() => {
     let off = () => {};
-    void onCaptureRequest(() => { setSheet(null); setCapture(true); }).then((u) => { off = u; });
+    void onCaptureRequest(() => { setSettings(false); setCapture(true); }).then((u) => { off = u; });
     const key = (e: KeyboardEvent) => {
-      if (e.ctrlKey && e.shiftKey && e.code === "Space") { e.preventDefault(); setSheet(null); setCapture(true); }
-      if (e.key === "Escape") setSheet(null);
+      if (e.ctrlKey && e.shiftKey && e.code === "Space") { e.preventDefault(); setSettings(false); setCapture(true); }
+      if (e.key === "Escape") setSettings(false);
     };
     window.addEventListener("keydown", key);
     return () => { off(); window.removeEventListener("keydown", key); };
   }, []);
 
-  const toggleSheet = (s: Exclude<SheetName, null>) => setSheet((cur) => (cur === s ? null : s));
+  const go = (p: PageName) => { setSettings(false); setPage(p); };
   const hour = new Date().getHours();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   return (
     <div className="shell">
-      <Titlebar>
-        <button className="iconbtn" title={`Sign out ${email}`} aria-label="Sign out" onClick={() => supabase.auth.signOut()}>{Icon.out}</button>
-      </Titlebar>
-      <main className="page" onMouseDown={() => sheet && setSheet(null)}>
+      <Titlebar />
+      {/* Keyed by page so each one opens at the top and plays its entrance. */}
+      <main key={page} className="page" onMouseDown={() => setSettings(false)}>
         <motion.div className="head" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
           <div>
-            <h1>{greeting}</h1>
-            <p>{summary(today)}</p>
+            <h1>{page === "money" ? "Money" : page === "body" ? "Body" : greeting}</h1>
+            <p>{summary(page, today)}</p>
           </div>
           <button className="capture-hint" onClick={() => setCapture(true)}>Log anything <kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>Space</kbd></button>
         </motion.div>
         {loadError && <div className="notice err" style={{ marginBottom: 12 }}>Couldn't reach your data: {loadError}</div>}
         {today ? (
-          <TodayView today={today} categories={categories} reload={reload} notify={notify} openCapture={() => setCapture(true)} openPlan={() => setSheet("plan")} />
+          page === "money" ? <MoneyPage today={today} categories={categories} reload={reload} notify={notify} />
+          : page === "body" ? <BodyPage today={today} reload={reload} notify={notify} />
+          : <TodayView today={today} categories={categories} reload={reload} notify={notify} go={go} />
         ) : !loadError && <div className="loading" style={{ height: 300 }}><div className="orbit"><i /><i /><i /></div></div>}
       </main>
 
-      <Sheet open={sheet === "plan" && today !== null}>{today && <PlanSheet today={today} reload={reload} notify={notify} />}</Sheet>
-      <Sheet open={sheet === "history"}><HistorySheet reload={reload} notify={notify} /></Sheet>
+      <SettingsSheet open={settings} email={email} notify={notify} />
 
       <div className="dock-wrap">
           <motion.nav className="dock" initial={{ y: 80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ type: "spring", stiffness: 200, damping: 22, delay: 0.35 }}>
-            <DockButton active={sheet === null} onClick={() => setSheet(null)} icon={Icon.home} label="Today" />
-            <DockButton active={sheet === "history"} onClick={() => toggleSheet("history")} icon={Icon.history} label="History" />
-            <button className="fab" aria-label="Quick capture" onClick={() => { setSheet(null); setCapture(true); }}>{Icon.plus}</button>
-            <DockButton active={sheet === "plan"} onClick={() => toggleSheet("plan")} icon={Icon.plan} label="Plan" />
+            <DockButton active={page === "today"} onClick={() => go("today")} icon={Icon.home} label="Today" />
+            <DockButton active={page === "money"} onClick={() => go("money")} icon={Icon.money} label="Money" />
+            <button className="fab" aria-label="Quick capture" onClick={() => { setSettings(false); setCapture(true); }}>{Icon.plus}</button>
+            <DockButton active={page === "body"} onClick={() => go("body")} icon={Icon.body} label="Body" />
+            <button className="dock-btn" aria-expanded={settings} onClick={() => setSettings((s) => !s)}>{Icon.settings}Settings</button>
           </motion.nav>
       </div>
 
-      <Capture open={capture} onClose={() => setCapture(false)} categories={categories} today={today} onSaved={(m, u) => { void reload(); notify(m, u); }} />
+      <Capture page={page} open={capture} onClose={() => setCapture(false)} categories={categories} today={today} onSaved={(m, u) => { void reload(); notify(m, u); }} />
 
       <AnimatePresence>
         {toast && (
@@ -185,8 +190,15 @@ function DockButton({ active, onClick, icon, label }: { active: boolean; onClick
   );
 }
 
-function summary(t: Today | null): string {
+function summary(page: PageName, t: Today | null): string {
   if (!t) return "Loading your day…";
+  if (page === "body") return "Sleep, energy and training.";
+  if (page === "money") {
+    const spent = t.week.reduce((a, b) => a + b, 0);
+    if (t.weeklyBudget === null) return `${money(spent)} spent this week.`;
+    const left = t.weeklyBudget - spent;
+    return left >= 0 ? `${money(left)} left this week.` : `${money(-left)} over budget this week.`;
+  }
   const idx = (t.asOf.getDay() + 6) % 7;
   const bits = [];
   bits.push(t.week[idx] ? "Money logged today" : "Nothing spent yet today");

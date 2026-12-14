@@ -63,3 +63,14 @@ export type MonthReport = {
   /** Expense categories, largest first. */
   categories: { name: string; amount: Centavos; previous: Centavos }[];
 };
+
+export type PageName = "today" | "money" | "body";
+
+/** How many nights the Body page charts. */
+export const SLEEP_NIGHTS = 14;
+export type BodyHistory = {
+  /** Newest first. */
+  sets: WorkoutSet[];
+  /** Hours slept, by local day, over the last SLEEP_NIGHTS days. */
+  sleep: Map<string, number>;
+};

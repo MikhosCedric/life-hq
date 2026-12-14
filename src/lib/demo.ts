@@ -1,7 +1,7 @@
 // Dev-only sample data for looking at the UI without an account (open the dev server with #demo).
 import { localDay, startOfDay, startOfMonth } from "./dates";
 import { summarizeMonth } from "./month";
-import type { Category, Centavos, MonthReport, Today } from "./types";
+import type { BodyHistory, Category, Centavos, MonthReport, Today } from "./types";
 
 export const DEMO = import.meta.env.DEV && typeof location !== "undefined" && location.hash === "#demo";
 
@@ -61,4 +61,21 @@ export function demoMonth(month: Date): MonthReport {
     return rows.length ? [...rows, { kind: "income" as const, amount: c(15000), categoryName: "Allowance", occurredAt: m }] : [];
   };
   return summarizeMonth(entriesFor(month), entriesFor(startOfMonth(month, -1)), month);
+}
+
+export function demoBody(): BodyHistory {
+  // Best set of each session, oldest first. Zero reps marks a bodyweight move, where the number is the reps.
+  const plan: [string, number, number[]][] = [
+    ["Bench", 5, [50, 52.5, 52.5, 55, 57.5, 60]], ["Squat", 5, [70, 75, 75, 80, 82.5, 85]],
+    ["Overhead Press", 6, [32.5, 35, 37.5, 35, 35, 35]], ["Pullups", 0, [6, 7, 7, 8, 9, 10]],
+  ];
+  const sets = plan.flatMap(([exercise, reps, tops]) =>
+    tops.map((top, i) => ({
+      id: `${exercise}${i}`, exercise, weightKg: reps ? top : 0, reps: reps || top,
+      performedAt: at(7, 0, (tops.length - 1 - i) * 4 + (exercise === "Squat" ? 1 : 0)),
+    })),
+  ).sort((a, b) => b.performedAt.getTime() - a.performedAt.getTime());
+  const hours = [7, 6.5, 8, null, 5.5, 7.5, 8.5, 6, 7, null, 6.5, 7.5, 8, 6.5];
+  const sleep = new Map(hours.flatMap((h, i) => (h === null ? [] : [[localDay(at(0, 0, hours.length - 1 - i)), h] as const])));
+  return { sets, sleep };
 }

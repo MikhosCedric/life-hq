@@ -11,7 +11,7 @@ Personal Tauri v2 desktop app for money and body tracking: quick-capture palette
 ## Layout
 - `src/lib/parse.ts`: pure quick-capture parser. Add new capture forms here with a test in `parse.test.ts`.
 - `src/lib/data.ts`: every Supabase query; rows are mapped to the domain types in `src/lib/types.ts`.
-- `src/ui/`: React components. Styling is one file, `src/styles.css`.
+- `src/ui/`: React components. Three pages: `TodayView` (dashboard), `MoneyPage`, `BodyPage`. Pieces used on more than one page live in `shared.tsx`. Styling is one file, `src/styles.css`.
 - `src-tauri/src/lib.rs`: tray, global shortcut, close-to-tray.
 - `supabase/migrations/`: schema. Supabase project ref `xljxeijxytdtnyrxwsdm`. Every table has RLS `user_id = auth.uid()`.
 

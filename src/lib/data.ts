@@ -1,7 +1,8 @@
 import { supabase } from "./supabase";
 import { localDay, startOfDay, startOfMonth, startOfWeek, weekdayIndex } from "./dates";
 import { summarizeMonth } from "./month";
-import type { Cadence, Capture, Category, Centavos, Checkin, Goal, MonthReport, Rating, Subscription, Today, Txn, WorkoutSet } from "./types";
+import { SLEEP_NIGHTS } from "./types";
+import type { BodyHistory, Cadence, Capture, Category, Centavos, Checkin, Goal, MonthReport, Rating, Subscription, Today, Txn, WorkoutSet } from "./types";
 
 /**
  * Every Supabase call goes through here: an error becomes a thrown Error.
@@ -169,12 +170,21 @@ async function deleteWithUndo(table: string, id: string): Promise<Undo> {
 
 export const deleteTxn = (id: string) => deleteWithUndo("transactions", id);
 
-export async function loadHistory(): Promise<{ txns: Txn[]; sets: WorkoutSet[] }> {
-  const [t, s] = await Promise.all([
-    q<TxnRow[]>(supabase.from("transactions").select(TXN_COLS).order("occurred_at", { ascending: false }).limit(60)),
-    q<SetRow[]>(supabase.from("workout_sets").select(SET_COLS).order("performed_at", { ascending: false }).limit(60)),
+export async function loadTxns(limit: number): Promise<Txn[]> {
+  const rows = await q<TxnRow[]>(supabase.from("transactions").select(TXN_COLS).order("occurred_at", { ascending: false }).limit(limit));
+  return rows.map(toTxn);
+}
+
+export async function loadBody(): Promise<BodyHistory> {
+  const since = startOfDay();
+  since.setDate(since.getDate() - (SLEEP_NIGHTS - 1));
+  const [sets, sleep] = await Promise.all([
+    q<SetRow[]>(supabase.from("workout_sets").select(SET_COLS).order("performed_at", { ascending: false }).limit(1000)),
+    q<{ day: string; sleep_hours: number }[]>(
+      supabase.from("checkins").select("day,sleep_hours").gte("day", localDay(since)).not("sleep_hours", "is", null),
+    ),
   ]);
-  return { txns: t.map(toTxn), sets: s.map(toSet) };
+  return { sets: sets.map(toSet), sleep: new Map(sleep.map((r) => [r.day, Number(r.sleep_hours)] as const)) };
 }
 
 /** PostgREST returns at most 1,000 rows per request, so keep reading until a short page. */

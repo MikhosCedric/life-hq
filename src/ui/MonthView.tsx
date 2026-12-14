@@ -1,32 +1,18 @@
 import { motion } from "motion/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { loadMonth } from "../lib/data";
 import { startOfMonth } from "../lib/dates";
 import { DEMO, demoMonth } from "../lib/demo";
 import { money } from "../lib/format";
 import type { MonthReport } from "../lib/types";
+import { useLoaded } from "./actions";
 import { categoryStyle } from "./bits";
 
 const monthName = (d: Date, year = true) => d.toLocaleDateString("en-PH", year ? { month: "long", year: "numeric" } : { month: "long" });
 
-/** Where the month's money went, against the month before. */
-export function MonthView() {
+/** Where the month's money went, against the month before. `refresh` changes whenever entries may have. */
+export function MonthView({ refresh }: { refresh: unknown }) {
   const [month, setMonth] = useState(() => startOfMonth());
-  const [report, setReport] = useState<MonthReport | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Paging quickly can finish out of order; only the month on screen may land.
-    let current = true;
-    setReport(null);
-    setError(null);
-    (DEMO ? Promise.resolve(demoMonth(month)) : loadMonth(month)).then(
-      (r) => { if (current) setReport(r); },
-      (e: Error) => { if (current) setError(e.message); },
-    );
-    return () => { current = false; };
-  }, [month]);
-
   const isThisMonth = month.getTime() === startOfMonth().getTime();
   return (
     <>
@@ -35,11 +21,16 @@ export function MonthView() {
         <b aria-live="polite">{monthName(month)}</b>
         <button className="iconbtn" aria-label="Next month" disabled={isThisMonth} onClick={() => setMonth(startOfMonth(month, 1))}>›</button>
       </div>
-      {error ? <div className="notice err">Couldn't load this month: {error}</div>
-        : report === null ? <div className="empty">Loading…</div>
-        : <Report r={report} previousName={monthName(startOfMonth(month, -1), false)} />}
+      <MonthBody key={month.getTime()} month={month} refresh={refresh} />
     </>
   );
+}
+
+function MonthBody({ month, refresh }: { month: Date; refresh: unknown }) {
+  const { data, error } = useLoaded(() => (DEMO ? Promise.resolve(demoMonth(month)) : loadMonth(month)), [refresh]);
+  if (error) return <div className="notice err">Couldn't load this month: {error}</div>;
+  if (data === null) return <div className="empty">Loading…</div>;
+  return <Report r={data} previousName={monthName(startOfMonth(month, -1), false)} />;
 }
 
 function Report({ r, previousName }: { r: MonthReport; previousName: string }) {

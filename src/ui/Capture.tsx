@@ -3,10 +3,11 @@ import { useEffect, useRef, useState } from "react";
 import { parse } from "../lib/parse";
 import { save, type Undo } from "../lib/data";
 import { moneyExact } from "../lib/format";
-import type { Capture as CaptureT, Category, ParseResult, Today } from "../lib/types";
+import type { Capture as CaptureT, Category, PageName, ParseResult, Today } from "../lib/types";
 import { Icon } from "./bits";
 
 type Props = {
+  page: PageName;
   open: boolean;
   onClose: () => void;
   categories: Category[];
@@ -14,7 +15,12 @@ type Props = {
   onSaved: (msg: string, undo: Undo) => void;
 };
 
-const EXAMPLES = ["250 lunch jollibee", "+500 gcash", "bench 60x5x3", "slept 7.5 mood 4 energy 4", "45 jeep", "pullups x8x3"];
+/** Every kind of entry works from anywhere. The page only changes which examples are offered. */
+const EXAMPLES: Record<PageName, { placeholder: string; tries: string[] }> = {
+  today: { placeholder: "250 lunch, bench 60x5x3, slept 7 mood 4…", tries: ["250 lunch jollibee", "+500 gcash", "bench 60x5x3", "slept 7.5 mood 4 energy 4", "45 jeep", "pullups x8x3"] },
+  money: { placeholder: "250 lunch, +500 gcash…", tries: ["250 lunch jollibee", "45 jeep", "299 load", "+500 gcash", "+15000 salary"] },
+  body: { placeholder: "bench 60x5x3, slept 7 mood 4…", tries: ["bench 60x5x3", "squat 80x5", "pullups x8x3", "slept 7.5 mood 4 energy 4"] },
+};
 
 const KIND = {
   expense: { label: "Expense", color: "var(--mint)" },
@@ -59,7 +65,7 @@ function savedMessage(c: CaptureT, today: Today | null): string {
   }
 }
 
-export function Capture({ open, onClose, categories, today, onSaved }: Props) {
+export function Capture({ page, open, onClose, categories, today, onSaved }: Props) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -104,7 +110,7 @@ export function Capture({ open, onClose, categories, today, onSaved }: Props) {
                 ref={input}
                 autoFocus
                 value={text}
-                placeholder="250 lunch, bench 60x5x3, slept 7 mood 4…"
+                placeholder={EXAMPLES[page].placeholder}
                 spellCheck={false}
                 autoComplete="off"
                 onChange={(e) => setText(e.target.value)}
@@ -140,7 +146,7 @@ export function Capture({ open, onClose, categories, today, onSaved }: Props) {
               {error && <span className="hint" style={{ color: "var(--coral)" }}>{error}</span>}
             </div>
             <div className="examples">
-              {EXAMPLES.map((x) => (
+              {EXAMPLES[page].tries.map((x) => (
                 <button key={x} type="button" onClick={() => { setText(x); input.current?.focus(); }}>{x}</button>
               ))}
             </div>

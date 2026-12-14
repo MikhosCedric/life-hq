@@ -1,15 +1,13 @@
-import type { ReactNode } from "react";
 import { hide, isTauri, minimize, toggleMaximize } from "../lib/native";
 import { Icon } from "./bits";
 
-export function Titlebar({ children }: { children?: ReactNode }) {
+export function Titlebar() {
   return (
     <header className="titlebar">
       <div className="brand" data-tauri-drag-region><span className="brand-mark" />Life HQ</div>
       <div className="drag" data-tauri-drag-region>
         {new Date().toLocaleDateString("en-PH", { weekday: "long", month: "long", day: "numeric" })}
       </div>
-      {children}
       {isTauri && (
         <div className="winbtns">
           <button aria-label="Minimize" onClick={minimize}>{Icon.min}</button>
