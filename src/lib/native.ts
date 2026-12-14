@@ -28,6 +28,22 @@ export async function setStartup(on: boolean): Promise<void> {
   try { localStorage.setItem(STARTUP_PREF, on ? "on" : "off"); } catch { /* preference stays default */ }
 }
 
+/** The installed version. `null` outside the desktop app. */
+export async function appVersion(): Promise<string | null> {
+  if (!isTauri) return null;
+  return (await import("@tauri-apps/api/app")).getVersion();
+}
+
+/** The newer version waiting to be installed, or `null` when this one is the latest. */
+export async function findUpdate(): Promise<string | null> {
+  return (await import("@tauri-apps/api/core")).invoke<string | null>("find_update");
+}
+
+/** Installs the newest version. On success the app closes and reopens, so this doesn't return. */
+export async function installUpdate(): Promise<void> {
+  await (await import("@tauri-apps/api/core")).invoke("install_update");
+}
+
 /** Fires when the global shortcut or the tray asks for quick capture. Returns an unsubscribe. */
 export async function onCaptureRequest(fn: () => void): Promise<() => void> {
   if (!isTauri) return () => {};

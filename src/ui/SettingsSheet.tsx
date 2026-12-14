@@ -1,6 +1,6 @@
 import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useState } from "react";
-import { setStartup, startupEnabled } from "../lib/native";
+import { appVersion, findUpdate, installUpdate, setStartup, startupEnabled } from "../lib/native";
 import { supabase } from "../lib/supabase";
 import { guard, type Notify } from "./actions";
 
@@ -19,6 +19,7 @@ export function SettingsSheet({ open, email, notify }: { open: boolean; email: s
         >
           <h3>Settings</h3>
           <StartupToggle notify={notify} />
+          <Updates />
           <section>
             <div className="row">
               <span><h4>Account</h4><span className="small mute">{email}</span></span>
@@ -28,6 +29,46 @@ export function SettingsSheet({ open, email, notify }: { open: boolean; email: s
         </motion.div>
       )}
     </AnimatePresence>
+  );
+}
+
+type UpdateState =
+  | { at: "idle" | "checking" | "latest" }
+  | { at: "installing"; version: string }
+  | { at: "failed"; during: "check" | "install" };
+
+function updateNote(s: UpdateState): string {
+  switch (s.at) {
+    case "idle": return "Updates install by themselves. You can also check now.";
+    case "checking": return "Checking…";
+    case "latest": return "You have the latest version.";
+    case "installing": return `Installing ${s.version}. Life HQ will close and reopen.`;
+    case "failed": return s.during === "check" ? "Couldn't check for updates. Are you online?" : "Couldn't install the update. Try again in a minute.";
+  }
+}
+
+/** Desktop only: the installed version, and a check that doesn't wait for the automatic one. */
+function Updates() {
+  const [version, setVersion] = useState<string | null>(null);
+  const [state, setState] = useState<UpdateState>({ at: "idle" });
+  useEffect(() => { void appVersion().then(setVersion, () => setVersion(null)); }, []);
+  if (version === null) return null;
+
+  const check = async () => {
+    setState({ at: "checking" });
+    let found: string | null;
+    try { found = await findUpdate(); } catch { return setState({ at: "failed", during: "check" }); }
+    if (found === null) return setState({ at: "latest" });
+    setState({ at: "installing", version: found });
+    try { await installUpdate(); } catch { setState({ at: "failed", during: "install" }); }
+  };
+  return (
+    <section>
+      <div className="row">
+        <span><h4>Version {version}</h4><span className="small mute" role="status">{updateNote(state)}</span></span>
+        <button className="btn ghost sm" disabled={state.at === "checking" || state.at === "installing"} onClick={check}>Check for updates</button>
+      </div>
+    </section>
   );
 }
 
